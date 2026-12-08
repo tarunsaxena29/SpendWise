@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>SpendWise – Expense Meter</title>
+    <meta name="claude:search"
+        content="SpendWise is a professional expense tracker dashboard with a logo, sidebar, budget gauge meter, category doughnut chart, weekly bar chart and transactions table. An Add Expense modal records spending, and Smart Insights offers safe daily spend plus optional AI analysis through an API key. Light theme with dark toggle. Similar to a personal finance app.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #f6f7fb;
+            --card: #fff;
+            --text: #111a2e;
+            --mute: #667391;
+            --line: #e6e9f1;
+            --brand: #3b5bff;
+            --brand-soft: #eef1ff;
+            --ok: #0f9d6b;
+            --warn: #d98a0b;
+            --bad: #dc3a55;
+            --side: #0d1630;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px)
+        }
+
+        @media(prefers-color-scheme:dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #0a1020;
+                --card: #131b30;
+                --text: #e8edf8;
+                --mute: #93a0bd;
+                --line: #232d48;
+                --brand-soft: #1b2550;
+                --side: #070c1a
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --bg: #0a1020;
+            --card: #131b30;
+            --text: #e8edf8;
+            --mute: #93a0bd;
+            --line: #232d48;
+            --brand-soft: #1b2550;
+            --side: #070c1a
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            font-size: 14px;
+            font-variant-numeric: tabular-nums
+        }
+
+        button,
+        input,
+        select,
+        textarea {
+            font: inherit;
+            color: inherit
+        }
+
+        .ic {
+            width: 18px;
+            height: 18px;
+            flex: none
+        }
+
+        .app {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            min-height: 100vh
+        }
+
+        aside {
+            background: var(--side);
+            color: #b7c1dc;
+            padding: 22px 14px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 4px
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 0 10px 22px;
+            color: #fff
+        }
+
+        .logo b {
+            display: block;
+            font-size: 1.05rem;
+            letter-spacing: -.01em
+        }
+
+        .logo small {
+            color: #7f8bab;
+            font-size: .72rem
+        }
+
+        .nav-label {
+            font-size: .68rem;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: #6c7899;
+            padding: 12px 12px 6px
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 12px;
+            border-radius: 9px;
+            color: #b7c1dc;
+            text-decoration: none;
+            font-weight: 500;
+            background: none;
+            border: 0;
+            cursor: pointer;
+            width: 100%;
+            text-align: left
+        }
+
+        .nav:hover {
+            background: #ffffff12;
+            color: #fff
+        }
+
+        .nav.on {
+            background: var(--brand);
+            color: #fff
+        }
+
+        .side-foot {
+            margin-top: auto;
+            font-size: .72rem;
+            color: #6c7899;
+            padding: 10px
+        }
+
+        main {
+            padding: 26px 32px;
+            min-width: 0;
+            max-width: 1240px
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 22px
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            letter-spacing: -.02em
+        }
+
+        .sub {
+            color: var(--mute);
+            font-size: .82rem;
+            margin-top: 3px
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            align-items: center
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid var(--brand);
+            background: var(--brand);
+            color: #fff;
+            padding: 9px 15px;
+            border-radius: 9px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .15s
+        }
+
+        .btn:hover {
+            filter: brightness(1.1)
+        }
+
+        .btn:disabled {
+            opacity: .6;
+            cursor: wait
+        }
+
+        .btn.ghost {
+            background: var(--card);
+            color: var(--text);
+            border-color: var(--line)
+        }
+
+        .btn.ghost:hover {
+            background: var(--brand-soft)
+        }
+
+        .btn.icon {
+            padding: 9px
+        }
+
+        .grid {
+            display: grid;
+            gap: 16px;
+            grid-template-columns: repeat(12, 1fr)
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 20px
+        }
+
+        .c3 {
+            grid-column: span 3
+        }
+
+        .c5 {
+            grid-column: span 5
+        }
+
+        .c7 {
+            grid-column: span 7
+        }
+
+        .c12 {
+            grid-column: span 12
+        }
+
+        h3 {
+            margin: 0;
+            font-size: .95rem;
+            font-weight: 600
+        }
+
+        .card-h {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 14px
+        }
+
+        .link {
+            color: var(--brand);
+            font-weight: 600;
+            text-decoration: none;
+            font-size: .85rem
+        }
+
+        .kpi small {
+            color: var(--mute);
+            font-weight: 500
+        }
+
+        .kpi b {
+            display: block;
+            font-size: 1.6rem;
+            margin: 8px 0 2px;
+            letter-spacing: -.02em
+        }
+
+        .kpi span {
+            font-size: .78rem;
+            color: var(--mute)
+        }
+
+        .gauge {
+            text-align: center
+        }
+
+        .gauge .card-h {
+            text-align: left
+        }
+
+        .gauge svg {
+            width: 100%;
+            max-width: 290px
+        }
+
+        .needle {
+            transform-origin: 100px 100px;
+            transition: transform 1s cubic-bezier(.3, 1.3, .5, 1)
+        }
+
+        .pct {
+            font-size: 1.7rem;
+            font-weight: 700;
+            margin-top: -4px;
+            letter-spacing: -.02em
+        }
+
+        .bud {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 9px;
+    max-width: 320px;
+    margin: 18px auto 0;
+    text-align: left;
+}
+.bud label {
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--mute);
+}
+.bud input {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+}
+.bud button {
+    width: 100%;
+    justify-content: center;
+    cursor: pointer;
+}
+
+        .badge {
+            font-size: .72rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 99px;
+            background: var(--brand-soft);
+            color: var(--brand)
+        }
+
+        .badge.ok {
+            background: #0f9d6b1f;
+            color: var(--ok)
+        }
+
+        .badge.warn {
+            background: #d98a0b24;
+            color: var(--warn)
+        }
+
+        .badge.bad {
+            background: #dc3a5524;
+            color: var(--bad)
+        }
+
+        .tiles {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px
+        }
+
+        .tile {
+            background: var(--bg);
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            padding: 12px
+        }
+
+        .tile small {
+            display: block;
+            color: var(--mute);
+            font-size: .72rem
+        }
+
+        .tile b {
+            font-size: 1.15rem;
+            display: block;
+            margin-top: 4px
+        }
+
+        .aimsg {
+            font-size: .8rem;
+            color: var(--mute);
+            margin: 12px 0 0;
+            min-height: 4px
+        }
+
+        .aimsg.err {
+            color: var(--bad)
+        }
+
+        .ailist {
+            display: grid;
+            gap: 8px;
+            margin-top: 10px
+        }
+
+        .ins {
+            display: flex;
+            gap: 12px;
+            padding: 12px 14px;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            border-left: 3px solid var(--brand)
+        }
+
+        .ins.positive {
+            border-left-color: var(--ok)
+        }
+
+        .ins.warning {
+            border-left-color: var(--warn)
+        }
+
+        .ins.tip {
+            border-left-color: var(--brand)
+        }
+
+        .ins b {
+            display: block;
+            font-size: .88rem
+        }
+
+        .ins span {
+            color: var(--mute);
+            font-size: .82rem;
+            line-height: 1.45
+        }
+
+        .skel {
+            height: 56px;
+            border-radius: 11px;
+            background: linear-gradient(90deg, var(--line), var(--bg), var(--line));
+            background-size: 200% 100%;
+            animation: sk 1.2s infinite
+        }
+
+        @keyframes sk {
+            to {
+                background-position: -200% 0
+            }
+        }
+
+        .chart {
+            position: relative;
+            height: 250px;
+            margin-top: 12px
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--line);
+            background: var(--bg);
+            outline: none
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px var(--brand-soft)
+        }
+
+        .tools {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px
+        }
+
+        .tools input {
+            max-width: 280px
+        }
+
+        .tools select {
+            max-width: 180px
+        }
+
+        .tbl {
+            overflow-x: auto
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 580px
+        }
+
+        th {
+            text-align: left;
+            font-size: .7rem;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--mute);
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--line);
+            font-weight: 600
+        }
+
+        td {
+            padding: 13px 10px;
+            border-bottom: 1px solid var(--line)
+        }
+
+        tr:last-child td {
+            border-bottom: 0
+        }
+
+        .r {
+            text-align: right
+        }
+
+        .amt {
+            font-weight: 600;
+            text-align: right
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-size: .78rem;
+            font-weight: 500
+        }
+
+        .pill .ic {
+            width: 14px;
+            height: 14px
+        }
+
+        .x {
+            background: none;
+            border: 0;
+            cursor: pointer;
+            color: var(--mute);
+            padding: 6px;
+            border-radius: 8px;
+            display: inline-flex
+        }
+
+        .x:hover {
+            background: var(--brand-soft);
+            color: var(--bad)
+        }
+
+        .empty {
+            text-align: center;
+            color: var(--mute);
+            padding: 30px
+        }
+
+        .view {
+            display: none
+        }
+
+        .view.on {
+            display: block
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 13, 30, .55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50
+        }
+
+        .modal.on {
+            display: flex
+        }
+
+        .sheet {
+            background: var(--card);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 470px;
+            padding: 24px;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, .3);
+            max-height: 92vh;
+            overflow: auto;
+            border: 1px solid var(--line)
+        }
+
+        .sheet h2 {
+            margin: 0 0 3px;
+            font-size: 1.2rem
+        }
+
+        .f {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px
+        }
+
+        .f label {
+            display: block;
+            font-size: .76rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--mute)
+        }
+
+        .f .full {
+            grid-column: span 2
+        }
+
+        .cats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px
+        }
+
+        .cats button {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid var(--line);
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 10px 4px;
+            cursor: pointer;
+            font-size: .74rem
+        }
+
+        .cats button.on {
+            border-color: var(--brand);
+            background: var(--brand-soft);
+            font-weight: 600
+        }
+
+        .note {
+            font-size: .78rem;
+            color: var(--mute);
+            margin: 12px 0 0;
+            line-height: 1.5
+        }
+
+        .err {
+            color: var(--bad);
+            font-size: .78rem;
+            min-height: 16px;
+            margin-top: 8px
+        }
+
+        .acts {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 14px
+        }
+
+        @media(max-width:900px) {
+            .app {
+                grid-template-columns: 1fr
+            }
+
+            aside {
+                position: static;
+                height: auto;
+                flex-direction: row;
+                align-items: center;
+                padding: 10px 12px;
+                overflow-x: auto;
+                gap: 6px
+            }
+
+            .logo {
+                padding: 0 10px 0 0
+            }
+
+            .logo small,
+            .side-foot,
+            .nav-label {
+                display: none
+            }
+
+            .nav {
+                width: auto;
+                white-space: nowrap
+            }
+
+            main {
+                padding: 16px
+            }
+
+            .c3 {
+                grid-column: span 6
+            }
+
+            .c5,
+            .c7 {
+                grid-column: span 12
+            }
+
+            .tiles {
+                grid-template-columns: 1fr
+            }
+
+            .cats {
+                grid-template-columns: repeat(3, 1fr)
+            }
+        }
+    
+        .profile-gate{position:fixed;inset:0;z-index:9999;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
+        .profile-gate.show{display:flex}
+        .profile-box{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 20px 70px #0002}
+        .profile-box h2{margin:0 0 8px;font-size:26px}
+        .profile-box>p{color:var(--mute);margin:0 0 22px}
+        .profile-list{display:grid;gap:10px;margin:15px 0 22px}
+        .profile-choice{width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);text-align:left;cursor:pointer;font-weight:700}
+        .profile-choice:hover{border-color:var(--brand)}
+        .profile-box input{width:100%;margin:10px 0}
+        .profile-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+        #profileActions button{width:100%;margin-top:8px;justify-content:center}
+
+
+    /* SPENDWISE LOGIN REDESIGN */
+    #profileGate {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #f3f5fb;
+        overflow-y: auto;
+    }
+
+    #profileGate.show { display: flex; }
+
+    .login-shell {
+        width: min(1050px, 100%);
+        min-height: 650px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        overflow: hidden;
+        border-radius: 25px;
+        background: #fff;
+        box-shadow: 0 25px 80px rgba(25, 39, 75, .13);
+    }
+
+    .login-visual {
+        padding: 38px 42px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        color: #fff;
+        background: linear-gradient(145deg, #101d43, #243f85 65%, #3156b8);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .login-visual:before,
+    .login-visual:after {
+        content: "";
+        position: absolute;
+        border: 1px solid rgba(255,255,255,.09);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .login-visual:before {
+        width: 380px;
+        height: 380px;
+        right: -180px;
+        top: 100px;
+    }
+
+    .login-visual:after {
+        width: 260px;
+        height: 260px;
+        right: -120px;
+        top: 160px;
+    }
+
+    .login-brand, .login-mobile-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 23px;
+        font-weight: 800;
+        letter-spacing: -.6px;
+    }
+
+    .login-brand-icon {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 13px;
+        color: #fff;
+        background: #496fff;
+        font-size: 23px;
+        font-weight: 900;
+    }
+
+    .login-visual-content { position: relative; z-index: 1; }
+
+    .login-tag {
+        display: inline-block;
+        color: #aebfff;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        margin-bottom: 20px;
+    }
+
+    .login-visual h1 {
+        font-size: clamp(34px, 4vw, 49px);
+        line-height: 1.13;
+        letter-spacing: -1.8px;
+        margin: 0 0 18px;
+        color: #fff;
+    }
+
+    .login-visual h1 span { color: #91aaff; }
+
+    .login-visual-content > p {
+        color: #c4cde5;
+        font-size: 14px;
+        line-height: 1.8;
+        max-width: 380px;
+        margin-bottom: 30px;
+    }
+
+    .login-preview {
+        padding: 20px;
+        border: 1px solid rgba(255,255,255,.15);
+        border-radius: 17px;
+        background: rgba(255,255,255,.09);
+        backdrop-filter: blur(10px);
+    }
+
+    .preview-top, .preview-bottom {
+        display: flex;
+        justify-content: space-between;
+        color: #dce4ff;
+        font-size: 11px;
+    }
+
+    .preview-dot { color: #91aaff; letter-spacing: 3px; }
+
+    .preview-label {
+        color: #bdc9e8;
+        font-size: 11px;
+        margin-top: 22px;
+    }
+
+    .preview-amount {
+        color: #fff;
+        font-size: 29px;
+        font-weight: 800;
+        margin-top: 5px;
+    }
+
+    .preview-chart {
+        height: 85px;
+        display: flex;
+        align-items: end;
+        gap: 12px;
+        margin: 18px 0;
+    }
+
+    .preview-chart i {
+        flex: 1;
+        border-radius: 5px 5px 2px 2px;
+        background: linear-gradient(180deg, #a9baff, #6385f6);
+    }
+
+    .preview-bottom { border-top: 1px solid rgba(255,255,255,.13); padding-top: 13px; }
+
+    .login-visual-footer {
+        color: #b9c6e8;
+        font-size: 12px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .login-panel {
+        padding: 48px 55px 25px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: #fff;
+    }
+
+    .login-mobile-brand { display: none; }
+
+    .login-form-wrap { width: 100%; max-width: 390px; margin: auto; }
+
+    .login-welcome {
+        color: #496bdf;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 2px;
+    }
+
+    .login-form-wrap h2 {
+        color: #17213b;
+        font-size: 30px;
+        letter-spacing: -1px;
+        margin: 10px 0 8px;
+    }
+
+    .login-description {
+        color: #7b8499;
+        font-size: 13px;
+        line-height: 1.6;
+        margin-bottom: 30px;
+    }
+
+    .login-account-heading {
+        display: flex;
+        justify-content: space-between;
+        color: #27334e;
+        font-size: 13px;
+        font-weight: 750;
+        margin-bottom: 12px;
+    }
+
+    #profileCount { color: #8b94a8; font-size: 11px; font-weight: 500; }
+
+    .profile-list { display: grid; gap: 10px; margin: 0 0 18px; }
+
+    .profile-choice {
+        width: 100%;
+        min-height: 62px;
+        padding: 11px 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 1px solid #e7eaf2;
+        border-radius: 12px;
+        background: #fff;
+        color: #202b45;
+        text-align: left;
+        cursor: pointer;
+        transition: .2s ease;
+    }
+
+    .profile-choice:hover {
+        border-color: #5475ec;
+        background: #f7f8ff;
+        transform: translateY(-1px);
+    }
+
+    .profile-avatar {
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        background: #edf1ff;
+        color: #4565d7;
+        font-size: 15px;
+        font-weight: 800;
+        flex-shrink: 0;
+    }
+
+    .profile-choice-name { flex: 1; font-size: 13px; font-weight: 750; }
+
+    .profile-choice-action {
+        color: #496bdf;
+        font-size: 12px;
+        font-weight: 750;
+    }
+
+    .login-empty {
+        padding: 15px;
+        text-align: center;
+        border: 1px dashed #dce1ec;
+        border-radius: 11px;
+        color: #8790a4;
+        font-size: 12px;
+    }
+
+    .login-divider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #9aa2b3;
+        font-size: 10px;
+        margin: 20px 0;
+    }
+
+    .login-divider:before, .login-divider:after {
+        content: "";
+        height: 1px;
+        flex: 1;
+        background: #e9ebf1;
+    }
+
+    .login-label {
+        display: block;
+        color: #29344d;
+        font-size: 12px;
+        font-weight: 750;
+        margin-bottom: 9px;
+    }
+
+    .login-input {
+        width: 100%;
+        height: 47px;
+        padding: 0 14px;
+        border: 1px solid #e1e5ee;
+        border-radius: 10px;
+        outline: none;
+        color: #202b45;
+        background: #fff;
+        font-size: 13px;
+        margin-bottom: 11px;
+    }
+
+    .login-input:focus {
+        border-color: #5475ec;
+        box-shadow: 0 0 0 3px rgba(84,117,236,.1);
+    }
+
+    .login-create-btn {
+        width: 100%;
+        height: 47px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        border: 0;
+        border-radius: 10px;
+        background: #4568e8;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 750;
+        cursor: pointer;
+        transition: .2s;
+    }
+
+    .login-create-btn:hover { background: #3455d1; }
+    .login-create-btn span { font-size: 18px; }
+
+    .login-error { color: #d83c50; font-size: 12px; margin-top: 9px; }
+
+    .login-privacy {
+        color: #929bad;
+        font-size: 10px;
+        line-height: 1.6;
+        margin-top: 18px;
+    }
+
+    .login-panel-footer {
+        color: #a0a7b6;
+        text-align: center;
+        font-size: 10px;
+        padding-top: 20px;
+    }
+
+    @media(max-width: 760px) {
+        #profileGate { padding: 12px; align-items: flex-start; }
+        .login-shell { grid-template-columns: 1fr; min-height: auto; border-radius: 18px; }
+        .login-visual { display: none; }
+        .login-panel { padding: 25px 22px 18px; min-height: 590px; }
+        .login-mobile-brand { display: flex; margin-bottom: 35px; color: #17213b; }
+        .login-mobile-brand .login-brand-icon { width: 36px; height: 36px; }
+        .login-form-wrap h2 { font-size: 27px; }
+    }
+
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <aside>
+            <div class="logo">
+                <svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#3b5bff" />
+                            <stop offset="1" stop-color="#7a4dff" />
+                        </linearGradient>
+                    </defs>
+                    <rect width="48" height="48" rx="12" fill="url(#lg)" />
+                    <path d="M11 32a13 13 0 0 1 26 0" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4"
+                        stroke-linecap="round" />
+                    <path d="M11 32a13 13 0 0 1 17-12.4" fill="none" stroke="#fff" stroke-width="4"
+                        stroke-linecap="round" />
+                    <path d="M24 32 31 22" stroke="#fff" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="24" cy="32" r="3" fill="#fff" />
+                </svg>
+                <div><b>SpendWise</b><small>Expense Meter</small></div>
+            </div>
+            <div id="sideUser" style="margin:18px 0;padding:14px;background:rgba(255,255,255,.08);border-radius:12px;color:white;font-weight:600">Welcome!</div>
+            <div id="profileActions" style="padding:0 4px">
+                <button class="btn ghost" id="logoutProfile" type="button">Logout</button>
+            </div>
+            <div class="nav-label">Menu</div>
+            <a class="nav on" href="#dashboard" data-v="dashboard" data-ic="grid"><span>Dashboard</span></a>
+            <a class="nav" href="#transactions" data-v="transactions" data-ic="list"><span>Transactions</span></a>
+            <div class="side-foot">Data is stored locally in your browser.</div>
+        </aside>
+
+        <main>
+            <div class="top">
+                <div>
+                    <h1 id="title">Dashboard</h1>
+                    <div class="sub" id="month"></div>
+                    <div class="sub" id="welcome" style="font-size:16px;font-weight:700;margin-top:6px"></div>
+                </div>
+                <div class="row">
+                    <button class="btn ghost icon" id="theme" aria-label="Toggle theme"></button>
+                    <button class="btn" id="open" data-ic="plus"><span>Add Expense</span></button>
+                </div>
+            </div>
+
+            <section class="view on" id="v-dashboard">
+                <div class="grid">
+                    <div class="card kpi c3"><small>Total spent</small><b id="k1">0</b><span>This month</span></div>
+                    <div class="card kpi c3"><small>Remaining budget</small><b id="k2">0</b><span id="k2s"></span></div>
+                    <div class="card kpi c3"><small>Spent today</small><b id="k3">0</b><span>Current day</span></div>
+                    <div class="card kpi c3"><small>Transactions</small><b id="k4">0</b><span>This month</span></div>
+
+                    <div class="card gauge c5">
+                        <div class="card-h">
+                            <h3>Budget meter</h3><span class="badge" id="badge"></span>
+                        </div>
+                        <svg viewBox="0 0 200 120">
+                            <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--line)" stroke-width="14"
+                                stroke-linecap="round" />
+                            <path id="arc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--ok)"
+                                stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"
+                                style="transition:stroke-dasharray 1s,stroke .5s" />
+                            <g class="needle" id="needle">
+                                <line x1="100" y1="100" x2="100" y2="40" stroke="var(--text)" stroke-width="3"
+                                    stroke-linecap="round" />
+                                <circle cx="100" cy="100" r="6" fill="var(--text)" />
+                            </g>
+                            <text x="16" y="117" font-size="8" fill="var(--mute)">0%</text><text x="164" y="117"
+                                font-size="8" fill="var(--mute)">100%</text>
+                        </svg>
+                        <div class="pct" id="pct">0%</div>
+                        <div class="bud">
+    <label for="budgetName">Enter Your Name</label>
+    <input id="budgetName" type="text" maxlength="40" placeholder="Enter your name">
+    <label for="budget">Monthly Budget Amount (₹)</label>
+    <input id="budget" type="number" min="1" placeholder="Enter monthly amount">
+    <button type="button" class="btn" id="saveBudget" type="button" style="width:100%;justify-content:center;cursor:pointer">ENTER</button>
+    <div id="budgetMsg" class="sub"></div>
+</div>
+                    </div>
+
+                    <div class="card c7">
+                        <div class="card-h">
+                            <div>
+                                <h3>Smart insights</h3>
+                                <div class="sub" id="aiSrc"></div>
+                            </div>
+                            <button class="btn" id="gen" data-ic="spark"><span>Generate AI insights</span></button>
+                        </div>
+                        <div class="tiles">
+                            <div class="tile"><small>Safe to spend today</small><b id="t1">0</b></div>
+                            <div class="tile"><small>No-spend streak</small><b id="t2">0</b></div>
+                        </div>
+                        <div class="aimsg" id="aiMsg"></div>
+                        <div id="ai" class="ailist"></div>
+                    </div>
+
+                    <div class="card c5">
+                        <h3>Spending by category</h3>
+                        <div class="chart"><canvas id="pie"></canvas></div>
+                    </div>
+                    <div class="card c7">
+                        <h3>Last 7 days</h3>
+                        <div class="chart"><canvas id="bar"></canvas></div>
+                    </div>
+
+                    <div class="card c12">
+                        <div class="card-h">
+                            <h3>Recent transactions</h3><a href="#transactions" class="link">View all</a>
+                        </div>
+                        <div class="tbl">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Description</th>
+                                        <th>Category</th>
+                                        <th>Date</th>
+                                        <th>Method</th>
+                                        <th class="r">Amount</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recent"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="view" id="v-transactions">
+                <div class="card">
+                    <div class="tools">
+                        <input id="q" placeholder="Search description or note">
+                        <select id="fc"></select>
+                        <button class="btn ghost" id="csv" data-ic="download"><span>Export CSV</span></button>
+                    </div>
+                    <div class="tbl">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Description</th>
+                                    <th>Category</th>
+                                    <th>Date</th>
+                                    <th>Method</th>
+                                    <th class="r">Amount</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="all"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+        <div class="sheet">
+            <h2 id="mt">Add expense</h2>
+            <div class="sub">Record a new transaction</div>
+            <div class="f">
+                <div class="full"><label>Amount (INR)</label><input id="amt" type="number" min="1" step="any"
+                        placeholder="e.g. 250"></div>
+                <div class="full"><label>Description</label><input id="desc" maxlength="60"
+                        placeholder="e.g. Team lunch"></div>
+                <div class="full"><label>Category</label>
+                    <div class="cats" id="cats"></div>
+                </div>
+                <div><label>Date</label><input id="date" type="date"></div>
+                <div><label>Payment method</label><select id="pm">
+                        <option>UPI</option>
+                        <option>Cash</option>
+                        <option>Card</option>
+                        <option>Net Banking</option>
+                    </select></div>
+                <div class="full"><label>Note (optional)</label><textarea id="note" rows="2" maxlength="120"></textarea>
+                </div>
+            </div>
+            <div class="err" id="err"></div>
+            <div class="acts"><button class="btn ghost" id="cancel">Cancel</button><button class="btn" id="save">Save
+                    expense</button></div>
+        </div>
+    </div>
+
+
+
+    <div class="profile-gate" id="profileGate">
+        <div class="login-shell">
+
+            <section class="login-visual">
+                <div class="login-brand">
+                    <div class="login-brand-icon">S</div>
+                    <span>SpendWise</span>
+                </div>
+
+                <div class="login-visual-content">
+                    <span class="login-tag">SMART MONEY MANAGEMENT</span>
+                    <h1>Take control of<br>your <span>finances.</span></h1>
+                    <p>Track your expenses, manage your budget and make smarter financial decisions — all in one place.</p>
+
+                    <div class="login-preview">
+                        <div class="preview-top">
+                            <span>Monthly overview</span>
+                            <span class="preview-dot">● ● ●</span>
+                        </div>
+                        <div class="preview-label">Total balance</div>
+                        <div class="preview-amount">₹24,850</div>
+                        <div class="preview-chart">
+                            <i style="height:35%"></i>
+                            <i style="height:55%"></i>
+                            <i style="height:42%"></i>
+                            <i style="height:75%"></i>
+                            <i style="height:52%"></i>
+                            <i style="height:90%"></i>
+                            <i style="height:66%"></i>
+                        </div>
+                        <div class="preview-bottom">
+                            <span>Expense insights</span>
+                            <span>Budget tracking</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="login-visual-footer">Your money. Your control.</div>
+            </section>
+
+            <section class="login-panel">
+                <div class="login-mobile-brand">
+                    <div class="login-brand-icon">S</div>
+                    <span>SpendWise</span>
+                </div>
+
+                <div class="login-form-wrap">
+                    <span class="login-welcome">WELCOME BACK</span>
+                    <h2>Let's get started.</h2>
+                    <p class="login-description">Choose your account to continue to your dashboard.</p>
+
+                    <div class="login-account-heading">
+                        <span>Your accounts</span>
+                        <span id="profileCount"></span>
+                    </div>
+
+                    <div class="profile-list" id="profileList"></div>
+
+                    <div class="login-divider"><span>OR</span></div>
+
+                    <label class="login-label" for="newProfileName">Create a new account</label>
+                    <input class="login-input" id="newProfileName" type="text"
+                        maxlength="40" placeholder="Enter your name">
+
+                    <button class="login-create-btn" id="createProfile" type="button">
+                        Create Account <span>→</span>
+                    </button>
+
+                    <div id="profileError" class="login-error"></div>
+
+                    <p class="login-privacy">
+                        Your profiles and expenses are stored locally in this browser.
+                        This is not password-protected authentication.
+                    </p>
+                </div>
+
+                <div class="login-panel-footer">© 2026 SpendWise · Personal expense tracker</div>
+            </section>
+
+        </div>
+    </div>
+
+
+    <script>
+        /* ---------- Icons (inline SVG, no emojis) ---------- */
+        const ICONS = {
+            grid: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
+            list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+            settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z',
+            plus: 'M12 5v14M5 12h14',
+            download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
+            trash: 'M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6',
+            spark: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9ZM19 3v4M21 5h-4',
+            sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',
+            moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z',
+            utensils: 'M3 2v7a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6a2 2 0 0 0 2 2h3Zm0 0v7',
+            bus: 'M8 6v6M16 6v6M2 12h20M7 18h10M5 6h14a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a2 2 0 0 1 2-2ZM6 18v2M18 18v2',
+            bag: 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4ZM3 6h18M16 10a4 4 0 0 1-8 0',
+            file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M16 13H8M16 17H8M10 9H8',
+            heart: 'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z',
+            play: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM10 8l6 4-6 4Z',
+            box: 'M21 8 12 3 3 8v8l9 5 9-5ZM3 8l9 5 9-5M12 13v8'
+        };
+        const ic = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+        document.querySelectorAll('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', ic(e.dataset.ic)));
+
+        /* ---------- Config & state ---------- */
+        const CATS = { Food: ['utensils', '#e8743b'], Travel: ['bus', '#1fa8bd'], Shopping: ['bag', '#9a5cf5'], Bills: ['file', '#3b5bff'], Health: ['heart', '#0f9d6b'], Entertainment: ['play', '#e5497f'], Other: ['box', '#7f8aa6'] };
+        const KEY = 'spendwise-v2', $ = id => document.getElementById(id);
+        const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const rs = n => '₹' + Math.round(n).toLocaleString('en-IN');
+        const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        let st = { budget: 20000, budgetName: "", items: [], theme: '', seeded: false, lastAI: null };
+        try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) st = { ...st, ...s }; } catch (e) { }
+        // Remove legacy browser-stored AI credentials/settings; secrets belong only on the backend.
+        delete st.ai;
+        if (!st.seeded) {
+            const t = new Date(), d = n => iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() - n));
+            st.items = [['Breakfast', 120, 'Food', 0, 'UPI'], ['Auto fare', 80, 'Travel', 1, 'Cash'], ['Broadband bill', 700, 'Bills', 2, 'Net Banking'], ['T-shirt', 899, 'Shopping', 3, 'Card'], ['Movie night', 350, 'Entertainment', 5, 'UPI'], ['Groceries', 260, 'Food', 5, 'Cash']].map((a, i) => ({ id: i + 1, title: a[0], amt: a[1], cat: a[2], date: d(a[3]), pm: a[4], note: '' })); st.seeded = true
+        }
+
+        const PROFILE_KEY = 'spendwise-profiles-v1';
+        let profileStore = { profiles: [], activeProfileId: null };
+
+        try {
+            const storedProfiles = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+            if (storedProfiles && Array.isArray(storedProfiles.profiles)) profileStore = storedProfiles;
+        } catch (e) {}
+
+        // Migrate existing SpendWise data into the first profile.
+        if (!profileStore.profiles.length) {
+            profileStore.profiles.push({
+                id: 'profile-' + Date.now(),
+                name: st.budgetName || 'My Profile',
+                data: JSON.parse(JSON.stringify(st))
+            });
+        }
+
+        // Ask the user to select a profile whenever the app is opened.
+        profileStore.activeProfileId = null;
+
+        const saveProfiles = () => {
+            try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profileStore)); } catch (e) {}
+        };
+
+        const save = () => {
+            delete st.ai;
+            try {
+                localStorage.setItem(KEY, JSON.stringify(st));
+                const active = profileStore.profiles.find(x => x.id === profileStore.activeProfileId);
+                if (active) active.data = JSON.parse(JSON.stringify(st));
+                saveProfiles();
+            } catch (e) {}
+        };
+
+        function showProfileGate() {
+            closeAll();
+            $('profileGate').classList.add('show');
+            $('profileError').textContent = '';
+
+            $('profileList').innerHTML = profileStore.profiles.length
+                ? profileStore.profiles.map(profile =>
+                    `<button type="button" class="profile-choice" data-profile-id="${esc(profile.id)}">
+                        <span class="profile-avatar">${esc((profile.name || 'U').trim().charAt(0).toUpperCase())}</span>
+                        <span class="profile-choice-name">${esc(profile.name)}</span>
+                        <span class="profile-choice-action">Continue →</span>
+                    </button>`
+                ).join('')
+                : '<div class="login-empty">No accounts yet. Create your first account below.</div>';
+
+            $('profileCount').textContent = profileStore.profiles.length +
+                (profileStore.profiles.length === 1 ? ' account' : ' accounts');
+
+            document.querySelectorAll('.profile-choice').forEach(button => {
+                button.onclick = () => activateProfile(button.dataset.profileId);
+            });
+        }
+
+        function activateProfile(id) {
+            const profile = profileStore.profiles.find(x => x.id === id);
+            if (!profile) return;
+            profileStore.activeProfileId = id;
+            st = { budget: 20000, budgetName: profile.name, items: [], theme: '', seeded: true, lastAI: null, ...(profile.data || {}) };
+            st.budgetName = st.budgetName || profile.name;
+            delete st.ai;
+            save();
+            $('profileGate').classList.remove('show');
+            theme();
+            route();
+        }
+
+        $('createProfile').onclick = () => {
+            const name = $('newProfileName').value.trim();
+            if (!name) {
+                $('profileError').textContent = 'Please enter your name.';
+                return;
+            }
+            const profile = {
+                id: 'profile-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                name: name,
+                data: { budget: 20000, budgetName: name, items: [], theme: '', seeded: true, lastAI: null }
+            };
+            profileStore.profiles.push(profile);
+            saveProfiles();
+            $('newProfileName').value = '';
+            activateProfile(profile.id);
+        };
+
+        $('logoutProfile').onclick = () => {
+            save();
+            profileStore.activeProfileId = null;
+            saveProfiles();
+            showProfileGate();
+        };
+
+
+        /* ---------- Theme & routing ---------- */
+        function theme() { if (st.theme) document.documentElement.dataset.theme = st.theme; $('theme').innerHTML = ic(st.theme === 'dark' ? 'sun' : 'moon') }
+        $('theme').onclick = () => { st.theme = st.theme === 'dark' ? 'light' : 'dark'; theme(); save(); render() };
+        function route() {
+            const v = location.hash === '#transactions' ? 'transactions' : 'dashboard';
+            document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
+            document.querySelectorAll('.nav[data-v]').forEach(e => e.classList.toggle('on', e.dataset.v === v));
+            $('title').textContent = v === 'dashboard' ? 'Dashboard' : 'Transactions'; render()
+        }
+        addEventListener('hashchange', route);
+
+        /* ---------- Add Expense modal ---------- */
+        let pick = 'Food';
+        $('cats').innerHTML = Object.keys(CATS).map(c => `<button type="button" data-c="${c}">${ic(CATS[c][0])}${c}</button>`).join('');
+        $('fc').innerHTML = '<option value="">All categories</option>' + Object.keys(CATS).map(c => `<option>${c}</option>`).join('');
+        function setCat(c) { pick = c; document.querySelectorAll('#cats button').forEach(b => b.classList.toggle('on', b.dataset.c === c)) }
+        document.querySelectorAll('#cats button').forEach(b => b.onclick = () => setCat(b.dataset.c));
+        function openM() { $('amt').value = ''; $('desc').value = ''; $('note').value = ''; $('date').value = iso(new Date()); $('date').max = iso(new Date()); $('pm').selectedIndex = 0; $('err').textContent = ''; setCat('Food'); $('modal').classList.add('on'); setTimeout(() => $('amt').focus(), 50) }
+        const closeAll = () => document.querySelectorAll('.modal').forEach(m => m.classList.remove('on'));
+        $('open').onclick = openM; $('cancel').onclick = closeAll;
+        document.querySelectorAll('.modal').forEach(m => m.onclick = e => { if (e.target === m) closeAll() });
+        addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); if (e.key === 'Enter' && $('modal').classList.contains('on') && e.target.tagName !== 'TEXTAREA') $('save').click() });
+        $('save').onclick = () => {
+            const amt = +$('amt').value, desc = $('desc').value.trim(), date = $('date').value;
+            if (!(amt > 0)) return $('err').textContent = 'Please enter a valid amount.';
+            if (!desc) return $('err').textContent = 'Please add a short description.';
+            if (!date) return $('err').textContent = 'Please choose a date.';
+            st.items.unshift({ id: Date.now(), title: desc, amt, cat: pick, date, pm: $('pm').value, note: $('note').value.trim() });
+            st.items.sort((a, b) => b.date.localeCompare(a.date)); save(); closeAll(); render()
+        };
+        $('saveBudget').onclick = () => {
+            const name = $('budgetName').value.trim();
+            const amount = Number($('budget').value);
+
+            if (!name) {
+                $('budgetMsg').textContent = 'Please enter your name.';
+                $('budgetName').focus();
+                return;
+            }
+
+            if (!Number.isFinite(amount) || amount <= 0) {
+                $('budgetMsg').textContent = 'Please enter a valid monthly budget.';
+                $('budget').focus();
+                return;
+            }
+
+            st.budgetName = name;
+            st.budget = amount;
+            save();
+            render();
+
+            $('budgetMsg').textContent = 'Saved successfully!';
+            $('budgetMsg').style.color = 'var(--ok)';
+        };
+
+        /* ---------- Misc controls ---------- */
+        $('budget').onchange = e => { st.budget = Math.max(1, +e.target.value || 1); save(); render() };
+        $('q').oninput = render; $('fc').onchange = render;
+        $('csv').onclick = () => {
+            const rows = [['Date', 'Description', 'Category', 'Method', 'Amount', 'Note'], ...st.items.map(i => [i.date, i.title, i.cat, i.pm, i.amt, i.note || ''])];
+            const b = new Blob([rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'expenses.csv'; a.click()
+        };
+
+        /* ---------- Analytics ---------- */
+        function analyse() {
+            const now = new Date(), ym = iso(now).slice(0, 7), mi = st.items.filter(i => i.date.startsWith(ym));
+            const spent = mi.reduce((a, i) => a + i.amt, 0), left = st.budget - spent;
+            const today = st.items.filter(i => i.date === iso(now)).reduce((a, i) => a + i.amt, 0);
+            const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), dl = dim - now.getDate() + 1;
+            const daily = Math.max(0, (left + today) / dl), safe = Math.max(0, daily - today);
+            let streak = 0; const days = new Set(st.items.map(i => i.date));
+            for (let k = 0; k < 365; k++) { if (days.has(iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - k)))) break; streak++ }
+            const byCat = {}; mi.forEach(i => byCat[i.cat] = (byCat[i.cat] || 0) + i.amt);
+            const last7 = []; for (let k = 6; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k); last7.push({ date: iso(d), spent: st.items.filter(i => i.date === iso(d)).reduce((a, i) => a + i.amt, 0) }) }
+            return { now, mi, spent, left, today, daysLeft: dl, dim, daily, safe, streak, byCat, last7, pct: spent / st.budget * 100 };
+        }
+        function localInsights(a) {
+            const out = [], top = Object.entries(a.byCat).sort((x, y) => y[1] - x[1])[0];
+            const elapsed = a.dim - a.daysLeft + 1, projected = a.spent / Math.max(1, elapsed) * a.dim;
+            if (a.pct >= 100) out.push({ type: 'warning', title: 'Budget exceeded', detail: `You are ${rs(-a.left)} over your monthly budget. Pause non-essential spending.` });
+            else if (projected > st.budget) out.push({ type: 'warning', title: 'Projected overspend', detail: `At this pace you will spend about ${rs(projected)} this month, above your ${rs(st.budget)} budget.` });
+            else out.push({ type: 'positive', title: 'On track this month', detail: `Projected spend is about ${rs(projected)}, within your ${rs(st.budget)} budget.` });
+            if (top) out.push({ type: 'tip', title: `${top[0]} is your top category`, detail: `${rs(top[1])} so far, ${Math.round(top[1] / Math.max(1, a.spent) * 100)}% of this month's spending.` });
+            out.push({ type: 'tip', title: 'Daily spending target', detail: `Keeping to ${rs(a.daily)} per day for the remaining ${a.daysLeft} days keeps you within budget.` });
+            return out;
+        }
+        async function aiInsights(a) {
+            const payload = {
+                currency: 'INR',
+                monthly_budget: st.budget,
+                spent_this_month: a.spent,
+                percent_used: Math.round(a.pct),
+                days_left: a.daysLeft,
+                safe_to_spend_today: Math.round(a.safe),
+                no_spend_streak_days: a.streak,
+                by_category: a.byCat,
+                last_7_days: a.last7,
+                recent: st.items.slice(0, 10).map(i => ({
+                    title: i.title, amount: i.amt, category: i.cat, date: i.date
+                }))
+            };
+            const response = await fetch('https://spendwise-api.onrender.com/api/ai-insights', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            let result;
+            try { result = await response.json(); }
+            catch (e) { throw new Error('Backend returned an invalid response.'); }
+            if (!response.ok) {
+                throw new Error(result.detail || ('Backend request failed (' + response.status + ')'));
+            }
+            if (!Array.isArray(result.insights) || !result.insights.length) {
+                throw new Error('No AI insights were returned.');
+            }
+            return result.insights;
+        }
+        function showInsights(items, src) {
+            $('ai').innerHTML = items.map(i => `<div class="ins ${['positive', 'warning', 'tip'].includes(i.type) ? i.type : 'tip'}"><div><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></div></div>`).join('');
+            $('aiSrc').textContent = src;
+        }
+        $('gen').onclick = async () => {
+            const a = analyse(), m = $('aiMsg'); m.className = 'aimsg';
+            $('gen').disabled = true; m.textContent = 'Analysing your spending...'; $('ai').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+            try { const items = await aiInsights(a); st.lastAI = { at: Date.now(), items }; save(); showInsights(items, 'Generated by AI'); m.textContent = '' }
+            catch (e) { m.className = 'aimsg err'; m.textContent = 'AI request failed: ' + e.message; showInsights(localInsights(a), 'Basic analysis') }
+            $('gen').disabled = false;
+        };
+
+        /* ---------- Render ---------- */
+        const rowHTML = i => {
+            const c = CATS[i.cat] || CATS.Other;
+            return `<tr><td><b>${esc(i.title)}</b>${i.note ? `<div class="sub">${esc(i.note)}</div>` : ''}</td><td><span class="pill" style="background:${c[1]}1f;color:${c[1]}">${ic(c[0])}${esc(i.cat)}</span></td><td>${i.date}</td><td>${esc(i.pm || '-')}</td><td class="amt">${rs(i.amt)}</td><td class="r"><button class="x" data-id="${i.id}" aria-label="Delete">${ic('trash')}</button></td></tr>`
+        };
+        let pie, bar;
+        function render() {
+            const a = analyse(), raw = a.pct, pct = Math.min(100, raw);
+            $('month').textContent = a.now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            $('k1').textContent = rs(a.spent); $('k2').textContent = rs(Math.max(0, a.left)); $('k2s').textContent = a.left < 0 ? 'Over budget by ' + rs(-a.left) : 'of ' + rs(st.budget); $('k3').textContent = rs(a.today); $('k4').textContent = a.mi.length;
+            $('budget').value = st.budget;
+            const lvl = raw < 60 ? 'ok' : raw < 85 ? 'warn' : 'bad';
+            $('arc').setAttribute('stroke-dasharray', pct + ' 100'); $('arc').style.stroke = `var(--${lvl})`;
+            $('needle').style.transform = `rotate(${pct * 1.8 - 90}deg)`;
+            $('pct').textContent = Math.round(raw) + '% used';
+            $('badge').className = 'badge ' + lvl; $('badge').textContent = raw < 60 ? 'On track' : raw < 85 ? 'Watch spending' : raw < 100 ? 'Near limit' : 'Over budget';
+            $('t1').textContent = rs(a.safe); $('t2').textContent = a.streak + (a.streak === 1 ? ' day' : ' days');
+            if ($('sideUser')) $('sideUser').textContent = st.budgetName ? 'Welcome, ' + st.budgetName + '!' : 'Welcome!';
+            if ($('welcome')) $('welcome').textContent = st.budgetName ? 'Welcome, ' + st.budgetName + '!' : '';
+            if (st.lastAI && Array.isArray(st.lastAI.items)) {
+                showInsights(st.lastAI.items, 'Generated by Groq AI on ' + new Date(st.lastAI.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+            } else {
+                showInsights(localInsights(a), 'Basic analysis. Click Generate for Groq AI insights.');
+            }
+            const empty = '<tr><td colspan="6" class="empty">No transactions found. Use Add Expense to get started.</td></tr>';
+            $('recent').innerHTML = st.items.length ? st.items.slice(0, 6).map(rowHTML).join('') : empty;
+            const q = $('q').value.toLowerCase(), fc = $('fc').value;
+            const list = st.items.filter(i => (!fc || i.cat === fc) && (!q || (i.title + ' ' + (i.note || '')).toLowerCase().includes(q)));
+            $('all').innerHTML = list.length ? list.map(rowHTML).join('') : empty;
+            document.querySelectorAll('.x').forEach(b => b.onclick = () => { st.items = st.items.filter(i => i.id != b.dataset.id); save(); render() });
+            charts(a);
+        }
+        function charts(a) {
+            if (typeof Chart === 'undefined' || !$('v-dashboard').classList.contains('on')) return;
+            const cs = getComputedStyle(document.documentElement); Chart.defaults.color = cs.getPropertyValue('--mute').trim(); Chart.defaults.font.family = 'Inter,system-ui,sans-serif';
+            const keys = Object.keys(CATS);
+            pie && pie.destroy();
+            pie = new Chart($('pie'), { type: 'doughnut', data: { labels: keys, datasets: [{ data: keys.map(c => a.byCat[c] || 0), backgroundColor: keys.map(c => CATS[c][1]), borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'right', labels: { boxWidth: 9, usePointStyle: true } } } } });
+            bar && bar.destroy();
+            bar = new Chart($('bar'), { type: 'bar', data: { labels: a.last7.map(d => new Date(d.date + 'T00:00').toLocaleDateString('en-IN', { weekday: 'short' })), datasets: [{ data: a.last7.map(d => d.spent), backgroundColor: cs.getPropertyValue('--brand').trim(), borderRadius: 6, maxBarThickness: 36 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: cs.getPropertyValue('--line').trim() } }, x: { grid: { display: false } } } } });
+        }
+        showProfileGate();
+    </script>
+</body>
+
+</html>
